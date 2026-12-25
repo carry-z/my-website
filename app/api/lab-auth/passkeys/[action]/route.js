@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import {
-  COOKIE_NAME, cookieOptions, createSession, isSameOrigin, loginLimit,
+  COOKIE_NAME, attemptKey, cookieOptions, createSession, isSameOrigin, loginLimit,
   preventCache, safeReturnTo, verifyCredentials, verifySession,
 } from "../../../../../lib/lab-auth.server.mjs";
 import { loadAuthConfig } from "../../../../../lib/lab-credential-store.server.mjs";
@@ -15,7 +15,7 @@ const actions = new Set(["register-options", "register-verify", "login-options",
 const json = (body, status = 200) => preventCache(NextResponse.json(body, { status }));
 
 async function bodyJSON(request) {
-  if (!request.headers.get("content-type")?.startsWith("application/json")) throw new PasskeyError("请求格式无效。");
+  if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") throw new PasskeyError("请求格式无效。");
   if (Number(request.headers.get("content-length")) > 32768) throw new PasskeyError("请求过大。", 413);
   const reader = request.body?.getReader();
   if (!reader) throw new PasskeyError("请求为空。");
@@ -47,9 +47,12 @@ export async function POST(request, { params }) {
     if (managing && !verifySession(session, config)) throw new PasskeyError("请先用密码登录管理员账号。", 401);
     const body = await bodyJSON(request);
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new PasskeyError("请求格式无效。");
-    if (action.endsWith("-options") || action === "revoke") {
-      const ip = request.headers.get("x-vercel-forwarded-for") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-      if (!loginLimit("passkey:" + ip).allowed) throw new PasskeyError("尝试次数较多，请稍后再试。", 429);
+    // Option requests, verifications and password login must not exhaust each other.
+    const limit = loginLimit(attemptKey(request, "passkey:" + action));
+    if (!limit.allowed) {
+      const response = json({ message: "尝试次数较多，请稍后再试。" }, 429);
+      response.headers.set("Retry-After", String(limit.retryAfter));
+      return response;
     }
     // A session alone is not enough to authorize adding or removing authentication credentials.
     if ((action === "register-options" || action === "revoke") &&

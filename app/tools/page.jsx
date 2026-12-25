@@ -1,9 +1,11 @@
+import { publicMetadata } from "../../lib/public-pages.mjs";
+import Link from "next/link";
 import styles from "./tools.module.css";
 
-export const metadata = {
-  title: "工具 | Carry",
-  description: "Carry 个人网站的在线工具，包括计时器与实验工作台。",
-};
+export const metadata = publicMetadata("/tools",
+  "工具 | Carry",
+  "Carry 个人网站的在线工具，包括计时器与实验工作台。",
+);
 
 const tools = [
   {
@@ -28,8 +30,8 @@ export default function ToolsPage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <a className={styles.brand} href="/">Carry <span>/ 工具</span></a>
-        <a className={styles.back} href="/">返回主页 <span aria-hidden="true">↗</span></a>
+        <Link className={styles.brand} href="/">Carry <span>/ 工具</span></Link>
+        <Link className={styles.back} href="/">返回主页 <span aria-hidden="true">↗</span></Link>
       </header>
       <section className={styles.content}>
         <div className={styles.eyebrow}><span>TOOLS & WORKSPACE</span><i>PERSONAL TOOLKIT · 02</i></div>

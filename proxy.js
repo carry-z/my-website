@@ -4,7 +4,8 @@ import { loadAuthConfig } from "./lib/lab-credential-store.server.mjs";
 
 export async function proxy(request) {
   const path = request.nextUrl.pathname;
-  if (!isProtectedPath(path)) return path === "/admin/login" ? preventCache(NextResponse.next()) : NextResponse.next();
+  // Site Studio and Passkey pages verify their sessions in the page itself.
+  if (!isProtectedPath(path)) return path.startsWith("/admin/") ? preventCache(NextResponse.next()) : NextResponse.next();
   const token = request.cookies.get(COOKIE_NAME)?.value;
   let config = null;
   // No store request is needed for a visitor who has no login cookie.

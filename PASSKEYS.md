@@ -22,5 +22,5 @@
 ## 本地测试
 
 `node --test test/passkeys.test.mjs` 使用合成的 ES256 认证器。
-`npm run build` 后 `node scripts/test-lab-auth-http.mjs` 验证实际 HTTP 注册、签名登录、共享会话和撤销。
+`npm run build:check` 后执行 `npm run test:http` 验证实际 HTTP 注册、签名登录、共享会话和撤销。
 本地仅允许 `http://localhost:端口`。需要 `LAB_AUTH_STORE_MODE=file` 和独立的绝对路径 `LAB_AUTH_LOCAL_FILE`；不连接生产库。

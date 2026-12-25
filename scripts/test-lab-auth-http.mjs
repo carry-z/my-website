@@ -16,11 +16,12 @@ const configured = !process.argv.includes("--unconfigured");
 const testDir = await mkdtemp(join(tmpdir(), "carry-auth-http-"));
 const authEnv = { NODE_ENV: "production", LAB_ADMIN_USERNAME: "fixture-admin", LAB_ADMIN_PASSWORD_HASH: configured ? passwordHash : "", LAB_SESSION_SECRET: configured ? randomBytes(32).toString("hex") : "", LAB_AUTH_STORE_MODE: configured ? "file" : "environment", LAB_AUTH_LOCAL_FILE: join(testDir, "auth.json"), LAB_AUTH_INITIALIZE: "1", VERCEL: "" };
 if (configured) await initializeCredentialStore(authEnv);
-const port = Number(process.env.FIXTURE_PORT || (configured ? 3191 : 3192));
+const mobile = process.argv.includes("--mobile");
+const port = Number(process.env.FIXTURE_PORT || (mobile ? 3193 : configured ? 3191 : 3192));
 const origin = `http://localhost:${port}`;
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "-p", String(port)], {
   cwd: new URL("../", import.meta.url),
-  env: { ...process.env, ...authEnv, SITE_CONTENT_BLOB_STORE_ID: "", SITE_CONTENT_LOCAL_DIR: join(testDir, "site") },
+  env: { ...process.env, ...authEnv, VERCEL_ENV: "", LAB_DATA_PROVIDER: "", SITE_CONTENT_BLOB_STORE_ID: "", SITE_CONTENT_LOCAL_DIR: join(testDir, "site") },
   stdio: ["ignore", "pipe", "pipe"],
 });
 let output = "";
@@ -37,6 +38,18 @@ try {
     }
   }
   assert.equal((await request("/")).status, 200);
+  if (mobile) {
+    const { runBrowserTests } = await import("./test-mobile.mjs");
+    await runBrowserTests(origin, testDir, authEnv.LAB_ADMIN_USERNAME, password);
+  } else {
+    await runHTTPTests();
+  }
+} finally {
+  server.kill("SIGTERM");
+  await rm(testDir, { recursive: true, force: true });
+}
+
+async function runHTTPTests() {
   let response = await request("/lab");
   assert.equal(response.status, 307);
   assert.equal(location(response).pathname, "/admin/login");
@@ -52,6 +65,14 @@ try {
   assert.ok(!html.includes(passwordHash));
   assert.match(response.headers.get("cache-control"), /no-store/);
   assert.equal((await request("/api/lab-auth/session")).status, 401);
+  assert.equal((await request("/api/lab-data/state")).status, 401);
+  assert.match(response.headers.get("content-security-policy"), /frame-ancestors 'none'/);
+  const sitemap = await (await request("/sitemap.xml")).text();
+  assert.doesNotMatch(sitemap, /admin|lab|api/);
+  assert.equal(sitemap.match(/<loc>/g)?.length, 3);
+  assert.match(await (await request("/robots.txt")).text(), /Disallow: \/(admin|\s)/);
+  assert.match((await request("/icon.svg")).headers.get("content-type"), /svg/);
+  assert.match((await request("/opengraph-image")).headers.get("content-type"), /image\/png/);
   assert.equal((await request("/api/lab-auth/login", form({ username: "fixture-admin", password }, "https://evil.invalid"))).status, 403);
   if (!configured) {
     assert.ok(html.includes("工作台暂时锁定"));
@@ -117,6 +138,8 @@ try {
     response = await request("/admin/site", { headers: { cookie } });
     assert.equal(response.status, 200);
     assert.match(response.headers.get("cache-control"), /no-store/);
+    assert.match(response.headers.get("x-robots-tag"), /noindex/);
+    assert.match(response.headers.get("content-security-policy"), /form-action 'self'/);
     assert.match(await response.text(), /上传照片/);
     const upload = (body, session = cookie, site = origin) => request("/api/site-admin/photos", { method: "POST", headers: { cookie: session, origin: site }, body });
     const fixture = await sharp({ create: { width: 30, height: 20, channels: 3, background: "#23443b" } }).png().toBuffer();
@@ -189,9 +212,20 @@ try {
     response = await request("/api/lab-auth/logout", { method: "POST", headers: { origin, cookie } });
     assert.equal(response.status, 303); assert.match(response.headers.get("set-cookie"), /Max-Age=0/i);
     assert.equal((await request("/lab")).status, 307);
+    for (let i = 0; i < 9; i++) {
+      const options = form({ username: "fixture-admin", password: "", next: "/admin/site" });
+      options.headers["x-forwarded-for"] = "192.0.2." + i;
+      response = await request("/api/lab-auth/login", options);
+      assert.equal(location(response).searchParams.get("error"), i < 8 ? "invalid" : "limited");
+    }
+    assert.equal(location(response).searchParams.get("next"), "/admin/site");
+    assert.ok(Number(response.headers.get("retry-after")) > 0);
+    assert.ok(!response.headers.has("set-cookie"));
+    for (let i = 0; i < 7; i++) response = await passkeyPost("login-verify", {}, "");
+    assert.equal(response.status, 429);
+    assert.ok(Number(response.headers.get("retry-after")) > 0);
+    assert.equal((await passkeyPost("login-options", {}, "")).status, 400);
+    console.log("PASS: separate password and Passkey throttles, retry headers, protected APIs and SEO routes.");
     console.log("PASS: login → change password → old password/session/assets rejected → new password login; CSRF, validation, private persistence, logout and cache headers.");
   }
-} finally {
-  server.kill("SIGTERM");
-  await rm(testDir, { recursive: true, force: true });
 }

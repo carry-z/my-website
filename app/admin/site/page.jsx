@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { COOKIE_NAME } from "../../../lib/lab-auth.server.mjs";
 import { verifySiteAdmin } from "../../../lib/site-content-http.server.mjs";
 import { contentStore, readContent } from "../../../lib/site-content.server.mjs";
+import { withUpdatedDefaults } from "../../../lib/site-content.mjs";
 import SiteEditor from "./site-editor";
 import styles from "./studio.module.css";
 
@@ -13,7 +15,7 @@ export default async function SiteAdmin() {
   let session;
   try { session = await verifySiteAdmin((await cookies()).get(COOKIE_NAME)?.value); }
   catch {
-    return <main className={styles.shell}><h1>暂时无法验证管理员登录</h1><p>请稍后刷新重试。</p><a href="/">返回首页</a></main>;
+    return <main className={styles.shell}><h1>暂时无法验证管理员登录</h1><p>请稍后刷新重试。</p><Link href="/">返回首页</Link></main>;
   }
   if (!session) redirect("/admin/login?next=%2Fadmin%2Fsite");
 
@@ -21,13 +23,13 @@ export default async function SiteAdmin() {
   try {
     const store = contentStore();
     const { revision, draft, publishedAt } = await readContent(store);
-    initial = { revision, draft, publishedAt };
+    initial = { revision, draft: withUpdatedDefaults(draft), publishedAt };
     if (!store) storageError = "内容库尚未连接。可以查看和试填，保存和发布暂不可用。";
   } catch { storageError = "内容库暂不可用。为避免覆盖已有内容，编辑器未载入。"; }
   return (
     <main className={styles.shell}>
       <header className={styles.top}>
-        <a href="/">← Carry 首页</a>
+        <Link href="/">← Carry 首页</Link>
         <div className={styles.links}>
           <a href="/lab">实验工作台</a>
           <a href="/admin/password">修改密码</a>

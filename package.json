@@ -6,7 +6,12 @@
     "dev": "next dev",
     "build": "node scripts/initialize-lab-auth.mjs && next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint . --max-warnings=0",
+    "test": "node --test test/*.test.mjs",
+    "build:check": "next build",
+    "test:http": "node scripts/test-lab-auth-http.mjs && node scripts/test-lab-auth-http.mjs --unconfigured",
+    "test:mobile": "node scripts/test-lab-auth-http.mjs --mobile",
+    "check": "npm run lint && npm test && npm run build:check && npm run test:http"
   },
   "dependencies": {
     "@simplewebauthn/browser": "14.0.0",
@@ -21,5 +26,10 @@
   },
   "overrides": {
     "@vercel/cli-config": "0.3.7"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.5",
+    "playwright": "1.62.1"
   }
 }
