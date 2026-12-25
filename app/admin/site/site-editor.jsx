@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { categories, photoUrl } from "../../../lib/site-content.mjs";
 import styles from "./studio.module.css";
@@ -152,7 +153,9 @@ export default function SiteEditor({ initial, connected }) {
             <div className={styles.photoList}>
               {draft.photos.map(photo => (
                 <article key={photo.id} className={styles.photo}>
-                  <img src={photoUrl(photo, true)} alt={photo.caption} loading="lazy" />
+                  <Image src={photoUrl(photo, true)} alt={photo.caption} width={192} height={144}
+                    sizes="(max-width: 640px) 100vw, 192px" style={{ height: "auto" }}
+                    unoptimized={Boolean(photo.asset)} />
                   <label>照片说明<input value={photo.caption} maxLength={200} onChange={event => patch("photos", photo.id, { caption: event.target.value })} /></label>
                   <label>分类<select value={photo.category} onChange={event => patch("photos", photo.id, { category: event.target.value })}>
                     {categories.map(item => <option key={item}>{item}</option>)}

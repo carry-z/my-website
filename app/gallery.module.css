@@ -1,0 +1,195 @@
+.gallery,
+.dialog {
+  color: #fffaf1;
+  background: #10201c;
+  overflow: hidden;
+  color-scheme: dark;
+}
+
+.gallery {
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  max-height: max(350px, 100svh - 294px);
+  width: 100%;
+  touch-action: pan-y pinch-zoom;
+}
+
+.frame img {
+  object-fit: contain;
+  user-select: none;
+}
+
+.toolbar,
+.controls,
+.caption,
+.gallery button,
+.picker,
+.error {
+  display: flex;
+  align-items: center;
+}
+
+.toolbar {
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 24px;
+  background: #193d36;
+}
+
+.caption {
+  gap: 18px;
+  font-size: 17px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.caption span {
+  flex: none;
+  color: #edc99c;
+  font: 14px/1.6 ui-monospace, monospace;
+}
+
+.controls {
+  gap: 6px;
+}
+
+.gallery button,
+.picker {
+  cursor: pointer;
+  flex: none;
+  color: inherit;
+  background: transparent;
+  border: 1px solid #ffffff4a;
+  height: 44px;
+  font: inherit;
+}
+
+.gallery button {
+  justify-content: center;
+  width: 44px;
+  border-radius: 50%;
+}
+
+.picker {
+  position: relative;
+  justify-content: center;
+  width: 88px;
+  font-size: 14px;
+  border-radius: 5px;
+  margin-right: 12px;
+}
+
+.picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  cursor: pointer;
+  opacity: 0;
+  font-size: 16px;
+}
+
+.picker:focus-within {
+  outline: 3px solid #edbc7b;
+  outline-offset: 2px;
+}
+
+.gallery select option {
+  background: #193d36;
+}
+
+.gallery button:hover,
+.picker:hover {
+  background: #ffffff20;
+}
+
+.error {
+  position: absolute;
+  inset: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+
+.error button {
+  width: auto;
+  border-radius: 4px;
+  padding: 0 20px;
+}
+
+.dialog {
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  max-height: none;
+  height: 100dvh;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background: #080d0c;
+}
+
+.dialog[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.dialog::backdrop {
+  background: #080d0c;
+}
+
+.dialog .frame {
+  aspect-ratio: auto;
+  max-height: none;
+}
+
+.dialog .caption {
+  max-height: 20dvh;
+  overflow-y: auto;
+}
+
+:global(body):has(.dialog[open]) {
+  overflow: hidden;
+}
+
+@media (max-width: 760px) {
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .caption {
+    gap: 12px;
+    font-size: 15px;
+  }
+
+  .controls {
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .picker {
+    min-width: 0;
+    flex: 1 1 0;
+    margin-right: 2px;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 560px) {
+  .toolbar {
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 12px;
+  }
+
+  .controls { flex-shrink: 0; }
+  .picker { flex: 0 0 90px; }
+}

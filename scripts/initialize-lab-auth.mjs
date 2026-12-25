@@ -1,5 +1,7 @@
 import { initializeCredentialStore } from "../lib/lab-credential-store.server.mjs";
 
-// Explicit one-time migration, run during build. Runtime code never initializes or resets credentials.
-await initializeCredentialStore();
-console.log("Administrator credential storage ready (no credentials printed).");
+// A branch preview must never bootstrap an administrator in a linked store.
+if (process.env.VERCEL_ENV !== "preview") {
+  await initializeCredentialStore();
+  console.log("Administrator credential storage ready (no credentials printed).");
+}

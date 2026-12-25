@@ -41,16 +41,13 @@ node scripts/configure-lab-admin.mjs
 
 初始密码哈希、会话密钥使用 Secret 类型，配置 Production。不要使用 `NEXT_PUBLIC_` 前缀。持久化启用后，更新初始 `LAB_ADMIN_PASSWORD_HASH` 不会重置正式密码；正常改密应走网页入口。更换会话密钥并重新部署也会使旧登录会话失效。
 
-登录会话使用服务端 HMAC 签名、HttpOnly / Secure / SameSite=Strict Cookie，有效 8 小时。登录、改密和退出拒绝跨站表单，响应禁止 CDN/浏览器缓存并禁止页面嵌入。单实例限制同一来源 15 分钟内最多 8 次登录/改密尝试（分别计数）；这不是跨实例的持久化防爆破，未来多人使用时应增加共享限流或托管身份服务。退出仅清除当前浏览器 Cookie；改密、更换签名密钥才会撤销所有旧会话。
+登录会话使用服务端 HMAC 签名、HttpOnly / Secure / SameSite=Strict Cookie，有效 8 小时。登录、改密和退出拒绝跨站表单，响应禁止 CDN/浏览器缓存并禁止页面嵌入。退出会清除当前浏览器的 Cookie，改密或更换签名密钥会撤销所有旧会话。
 
-验证命令：
+密码登录、改密和各项 Passkey 操作分别限流。每个实例对同一来源的每种操作限制为每 15 分钟最多 8 次，密码登录还设有单实例每分钟 24 次的总上限。密码登录和改密成功后清除对应的来源计数。仅在 Vercel 上采用平台提供的有效单一 IP，其他环境共用来源计数。计数保存在进程内，实例重启会清空，多实例之间不共享。
 
-```sh
-node --test test/lab-auth.test.mjs test/lab-password.test.mjs
-npm run build
-node scripts/test-lab-auth-http.mjs
-node scripts/test-lab-auth-http.mjs --unconfigured
-```
+## 本地验证
+
+`npm run check` 依次执行 ESLint、单元测试、独立构建检查和两组本地 HTTP 测试。`npm run build:check` 直接运行 Next.js 构建，跳过管理员凭据初始化。常规构建在 Vercel Preview 也会跳过初始化，正式环境的初始化逻辑不变。
 
 ## 数据范围
 

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { COOKIE_NAME, SESSION_SECONDS, clearLoginLimit, cookieOptions, createSession, getAuthConfig, hashPassword, isProtectedPath, isSameOrigin, loginLimit, readLoginForm, safeReturnTo, verifyCredentials, verifySession } from "../lib/lab-auth.server.mjs";
+import { COOKIE_NAME, SESSION_SECONDS, preventCache, attemptKey, limitPasswordLogin, clearLoginLimit, cookieOptions, createSession, getAuthConfig, hashPassword, isProtectedPath, isSameOrigin, loginLimit, readLoginForm, safeReturnTo, verifyCredentials, verifySession } from "../lib/lab-auth.server.mjs";
 
 const password = "test-only-password-do-not-use-in-production";
 const passwordHash = await hashPassword(password);
@@ -59,4 +59,29 @@ test("失败尝试受限且成功可清除限制", () => {
   for (let i = 0; i < 8; i++) assert.equal(loginLimit(key, 1000).allowed, true);
   assert.equal(loginLimit(key, 1000).allowed, false);
   assert.equal(loginLimit(key, 1000 + 15 * 60 * 1000).allowed, true);clearLoginLimit(key);
+});
+test("仅信任部署平台提供的单一 IP，各认证操作独立计数", () => {
+  const request = address => new Request("https://example.org", {
+    headers: { "x-forwarded-for": "192.0.2.1", "x-vercel-forwarded-for": address },
+  });
+  const edge = { VERCEL: "1" };
+  assert.equal(attemptKey(request("192.0.2.2"), "login", {}), "login:shared");
+  assert.equal(attemptKey(request("192.0.2.2, 192.0.2.3"), "login", edge), "login:shared");
+  assert.equal(attemptKey(request("2001:db8::1"), "login", edge), "login:2001:db8::1");
+  assert.notEqual(attemptKey(request("192.0.2.2"), "login", edge), attemptKey(request("192.0.2.2"), "revoke", edge));
+});
+
+test("不同来源共享短时密码登录上限，Passkey 及改密仍可使用", () => {
+  for (let i = 0; i < 24; i++) assert.ok(limitPasswordLogin("login:" + i, 1000).allowed);
+  assert.deepEqual(limitPasswordLogin("login:new", 1001), { allowed: false, retryAfter: 60 });
+  assert.ok(loginLimit("passkey:login-verify:shared", 1001).allowed);
+  assert.ok(loginLimit("change-password:shared", 1001).allowed);
+  assert.ok(limitPasswordLogin("login:new", 61000).allowed);
+});
+
+test("附加后台安全响应头时保留附件下载的沙盒限制", () => {
+  const response = preventCache(new Response(null, { headers: { "Content-Security-Policy": "sandbox; default-src 'none'" } }));
+  const csp = response.headers.get("Content-Security-Policy");
+  assert.match(csp, /sandbox; default-src 'none'/);
+  assert.match(csp, /frame-ancestors 'none'/);
 });

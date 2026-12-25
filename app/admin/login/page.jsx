@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { COOKIE_NAME, safeReturnTo, verifySession } from "../../../lib/lab-auth.server.mjs";
@@ -20,7 +21,7 @@ export default async function AdminLogin({ searchParams }) {
   if (verifySession(store.get(COOKIE_NAME)?.value, config)) redirect(next);
   return (
     <main className={styles.page}>
-      <a className={styles.home} href="/">← 返回 Carry 主页</a>
+      <Link className={styles.home} href="/">← 返回 Carry 主页</Link>
       <section className={styles.card} aria-labelledby="login-title">
         <div className={styles.mark} aria-hidden="true">d<span>·</span></div>
         <p className={styles.eyebrow}>{site ? "CARRY / SITE STUDIO" : "CARRY / PERSONAL LAB NOTEBOOK"}</p>

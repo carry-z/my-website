@@ -1,7 +1,16 @@
-import { categories, originalPaperId, photoUrl } from "../lib/site-content.mjs";
+import Image from "next/image";
+import Link from "next/link";
+import { publicMetadata } from "../lib/public-pages.mjs";
+import { isFeaturedPaper } from "../lib/site-content.mjs";
+import Gallery from "./gallery";
 import { publicSiteContent } from "../lib/site-content.server.mjs";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = publicMetadata("/",
+  "曾富 Fu Zeng | 材料科学与摄影 · Carry",
+  "湖南大学材料科学与工程学院博士研究生曾富的个人网站。浏览导电聚合物研究论文、校园摄影作品和在线工具。",
+);
 
 const navItems = [
   ["关于我", "#about"],
@@ -14,19 +23,19 @@ const navItems = [
 
 const aboutCards = [
   {
-    title: "身份",
-    text: "材料科学研究者，也持续练习清晰、准确而有温度的表达。",
+    title: "材料研究",
+    text: "我关心电子怎样在聚合物链之间移动，以及材料的微观结构如何影响导电和热电性能。",
     meta: "Materials",
   },
   {
-    title: "兴趣",
-    text: "研究、写作与摄影。在实验之外，用文字和影像保存真实的感受。",
-    meta: "Writing & Images",
+    title: "校园摄影",
+    text: "我喜欢沿着麓山南路走进校园，拍红砖楼、书院的屋檐，也拍同一棵树在不同季节投下的影子。",
+    meta: "Photography",
   },
   {
-    title: "方向",
-    text: "让科研的理性、表达的温度与视觉的秩序，在长期创作中彼此照亮。",
-    meta: "Portfolio",
+    title: "写作与报道",
+    text: "作为校园学生记者，我用文字和照片记录身边的人与事，也尝试把实验室里的问题讲给更多人听。",
+    meta: "Writing",
   },
 ];
 
@@ -78,25 +87,6 @@ function Icon({ type }) {
   );
 }
 
-function PhotoGrid({ title, photos }) {
-  return (
-    <section className="photo-section">
-      <div className="section-rule">
-        <h3>{title}</h3>
-        <span />
-      </div>
-      <div className="photo-columns">
-        {photos.map((photo) => (
-          <figure className="photo-card" key={photo.id}>
-            <img src={photoUrl(photo)} alt={photo.caption} loading="lazy" />
-            <figcaption>{photo.caption}</figcaption>
-          </figure>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 export default async function Home() {
   const content = await publicSiteContent();
   return (
@@ -104,13 +94,17 @@ export default async function Home() {
       <header className="site-header">
         <div className="header-inner">
           <a className="brand" href="#home">
+            <svg aria-hidden="true" viewBox="0 0 64 64" width="32" height="32">
+              <rect width="64" height="64" rx="14" fill="#193d36" />
+              <path d="M45 22a17 17 0 1 0 0 20" fill="none" stroke="#fffaf1" strokeWidth="7" />
+              <circle cx="47" cy="32" r="5" fill="#edbc7b" />
+            </svg>
             Carry
           </a>
-          <nav>
+          <nav aria-label="主导航">
             {navItems.map(([label, href]) => (
-              <a href={href} key={href}>
-                {label}
-              </a>
+              href.startsWith("#") ? <a href={href} key={href}>{label}</a>
+                : <Link prefetch={false} href={href} key={href}>{label}</Link>
             ))}
           </nav>
         </div>
@@ -119,36 +113,18 @@ export default async function Home() {
       <main id="home">
         <section className="hero">
           <div className="hero-copy reveal">
-            <p className="eyebrow">Personal Website</p>
-            <h1>
-              <span>以探针探索光电前沿，</span>
-              <span>用镜头记录时代故事。</span>
-            </h1>
-            <p className="lead">
-              {content.intro}
-            </p>
+            <p className="eyebrow">Hunan University</p>
+            <h1>曾富 <span lang="en">Fu Zeng</span></h1>
+            <p className="lead">{content.intro}</p>
             <div className="hero-actions">
-              <a className="primary-button" href="#research">
-                查看科研 <span>→</span>
-              </a>
-              <a className="secondary-button" href="#about">
-                了解我
-              </a>
-            </div>
-            <div className="hero-notes" aria-label="网站内容概览">
-              <span>Research</span>
-              <span>Photography</span>
-              <span>Writing</span>
+              <a className="primary-button" href="#research">科研成果 <span aria-hidden="true">↓</span></a>
+              <a className="secondary-button" href="#photography">摄影作品 <span aria-hidden="true">↓</span></a>
             </div>
           </div>
-
           <div className="hero-media reveal">
             <div className="hero-frame">
-              <img src="/images/laboratory_scene.png" alt="实验室场景" />
-            </div>
-            <div className="focus-card">
-              <p>Research Focus</p>
-              <strong>Conductive Polymers & Photovoltaics</strong>
+              <Image src="/images/laboratory_scene.png" alt="曾富在实验室" width={1024} height={1536}
+                sizes="(max-width: 760px) 90vw, (max-width: 1100px) 40vw, 430px" fetchPriority="high" loading="eager" />
             </div>
           </div>
         </section>
@@ -156,12 +132,11 @@ export default async function Home() {
         <section className="about" id="about">
           <div className="section-heading centered reveal">
             <p className="eyebrow">About Me</p>
-            <h2>在科研与表达之间</h2>
+            <h2>关于我</h2>
           </div>
           <div className="about-grid">
-            {aboutCards.map((card, index) => (
+            {aboutCards.map((card) => (
               <article className="about-card reveal" key={card.title}>
-                <span className="card-number">{String(index + 1).padStart(2, "0")}</span>
                 <p className="card-meta">{card.meta}</p>
                 <h3>{card.title}</h3>
                 <p>{card.text}</p>
@@ -173,28 +148,28 @@ export default async function Home() {
         <section className="research" id="research">
           <div className="section-heading reveal">
             <p className="eyebrow">Research</p>
-            <h2>科研</h2>
-            <p>关注材料科学与光电领域，收录近期成果与代表性论文。</p>
+            <h2>科研成果</h2>
           </div>
           <div className="paper-list">
-          {content.papers.map(paper => <a
-            key={paper.id}
-            className="paper-card reveal"
-            href={paper.link}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {paper.id === originalPaperId && <div className="paper-image">
-              <img src="/images/photography/paper.PNG" alt="科研论文截图" />
-            </div>}
-            <div>
-              <p className="eyebrow">{[paper.venue || "Paper", paper.year].filter(Boolean).join(" · ")}</p>
-              <h3>{paper.title}</h3>
-              {paper.authors && <p>{paper.authors}</p>}
-              {paper.summary && <p>{paper.summary}</p>}
-              <span className="text-link">查看论文 →</span>
-            </div>
-          </a>)}
+            {!content.papers.length && <p>暂无公开论文。</p>}
+            {content.papers.map(paper => (
+              <a key={paper.id} className="paper-card reveal" href={paper.link} target="_blank" rel="noreferrer">
+                {isFeaturedPaper(paper) && (
+                  <div className="paper-image">
+                    <Image src="/images/photography/paper.PNG" width={1744} height={1156}
+                      sizes="(max-width: 980px) 90vw, 540px" alt="JACS 期刊封面和论文首页" />
+                  </div>
+                )}
+                <div>
+                  <p className="eyebrow">{[paper.venue || "Paper", paper.year].filter(Boolean).join(" · ")}</p>
+                  <h3>{paper.title}</h3>
+                  {paper.authors && <p>{paper.authors}</p>}
+                  {paper.summary && <p>{paper.summary}</p>}
+                  {isFeaturedPaper(paper) && <p className="doi">DOI 10.1021/jacs.5c17758</p>}
+                  <span className="text-link">查看原文 ↗</span>
+                </div>
+              </a>
+            ))}
           </div>
         </section>
 
@@ -202,12 +177,8 @@ export default async function Home() {
           <div className="section-heading reveal">
             <p className="eyebrow">Photography</p>
             <h2>摄影作品</h2>
-            <p>行走于校园与山水之间，用影像保存建筑、季节和光线。</p>
           </div>
-          {categories.map(category => {
-            const photos = content.photos.filter(photo => photo.category === category);
-            return photos.length ? <PhotoGrid key={category} title={category} photos={photos} /> : null;
-          })}
+          <Gallery photos={content.photos} />
         </section>
 
         <section className="contact" id="contact">
@@ -225,7 +196,7 @@ export default async function Home() {
                   </span>
                   <div>
                     <p>{label}</p>
-                    <strong>{value}</strong>
+                    <strong>{type === "mail" ? <a href={"mailto:" + value}>{value}</a> : value}</strong>
                   </div>
                 </div>
               ))}
@@ -234,7 +205,7 @@ export default async function Home() {
         </section>
       </main>
 
-      <footer>© 2026 Carry. Built with passion for research, writing, and photography.</footer>
+      <footer>© 2026 曾富 · Carry</footer>
     </div>
   );
 }
